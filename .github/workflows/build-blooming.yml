@@ -7,7 +7,7 @@ on:
         description: "Also build Blooming's own loadable modules"
         type: boolean
         required: false
-        default: false
+        default: true
   push:
     paths:
       - ".github/workflows/build-blooming.yml"
