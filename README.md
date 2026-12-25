@@ -43,6 +43,13 @@ Image.gz 相同。因此本轮已把触摸、指纹、充电、Wi-Fi、蓝牙、
 `stock-abi-report.txt` 的 `msm_drm` FAIL 仍然是真实的静态事实，但只说明
 “stock 显示模块不能加载”，不再直接等于“这个 Image 不能显示”。
 
+第二次构建（run 51804823998）把 `QCA_CLD_WLAN` 从模块改成内建后，在
+`drivers/staging/qcacld-3.0/core/hdd/src/wlan_hdd_main.c` 碰到一个
+`-Wunused-function` 被 `-Werror` 提升为错误（
+`wlan_hdd_state_ctrl_param_create`，resident-driver 路径不调用它）。
+后续的大批 “LLVM ERROR ... Broken pipe” 是 make 已经失败后的级联噪声。
+构建脚本现在给 Kbuild 传入 `KCFLAGS=-Wno-error`；真正的编译错误仍会失败。
+
 ## 运行
 
 1. 新建一个 GitHub 仓库（private 或 public 均可）。

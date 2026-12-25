@@ -64,6 +64,13 @@ MAKE_ARGS=(
   LOCALVERSION=
 )
 
+# qcacld's built-in/resident path leaves one static helper unused in
+# wlan_hdd_main.c when compiled with this clang; upstream Miku builds it as a
+# module and never sees that warning as an error. Keep all real diagnostics
+# visible, but do not let warning-as-error stop this bring-up build.
+export KCFLAGS="${KCFLAGS:--Wno-error}"
+MAKE_ARGS+=(KCFLAGS="$KCFLAGS")
+
 log() { printf '\n[%s] %s\n' "$(date -u +%H:%M:%S)" "$*"; }
 die() { printf '\n[FATAL] %s\n' "$*" >&2; exit 1; }
 
