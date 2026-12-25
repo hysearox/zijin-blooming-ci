@@ -165,3 +165,12 @@ jobs:
         if: failure()
         shell: bash
         run: tail -150 build.log || true
+
+      - name: Publish failure tail as a public check annotation
+        if: failure()
+        shell: bash
+        run: |
+          if [ -f build.log ]; then
+            message=$(tail -80 build.log | sed -e 's/%/%25/g' -e 's/\r//g' | awk 'BEGIN{ORS="%0A"} {print}')
+            echo "::error title=Build log tail (last 80 lines)::${message}"
+          fi
