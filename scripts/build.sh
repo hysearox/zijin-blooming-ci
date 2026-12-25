@@ -135,6 +135,16 @@ for required in \
   'CONFIG_CMDLINE_EXTEND=y'; do
   grep -Fqx "$required" "$OUT_DIR/.config" || die "missing required config: $required"
 done
+grep -Fqx "CONFIG_LOCALVERSION=\"$TARGET_LOCALVERSION\"" "$OUT_DIR/.config" \
+  || die "CONFIG_LOCALVERSION was not written as requested"
+
+# olddefconfig updates .config but does not synchronise the generated
+# include/config/auto.conf that scripts/setlocalversion sources.  Without
+# this step 'make kernelrelease' sees the previous gki_defconfig and appends
+# the git hash/'-dirty' suffix.  syncconfig is the internal Kbuild target used
+# by prepare and by the normal build dependency chain.
+log "stage 3b/5: syncconfig (refresh include/config/auto.conf)"
+make "${MAKE_ARGS[@]}" syncconfig
 ACTUAL_RELEASE="$(make -s "${MAKE_ARGS[@]}" kernelrelease)"
 log "make kernelrelease: $ACTUAL_RELEASE"
 [ "$ACTUAL_RELEASE" = "$TARGET_RELEASE" ] \
