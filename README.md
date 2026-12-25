@@ -83,7 +83,26 @@ Makefile 中处理这个重复符号边界：当 SPI 符号不可用而 TCM_CORE
 
 这样下一轮只构建 `Image`（`build_modules=false`），音频与相机驱动会在
 内核启动阶段直接注册，不依赖任何 stock `.ko` 或 Magisk 模块加载脚本。
-WLAN 仍保持 `=m`（它编入 Image 会产生重复符号），电池 K8/USB 仍需另行处理。
+WLAN 仍保持 `=m`（它编入 Image 会产生重复符号）。USB 和电量显示在刷入
+这个内建音频/相机的 Image 后已经恢复正常。
+
+## 第七轮：修正音频功放选择和震感
+
+run 51834232406 的 Image 刷入后，USB、电量显示和相机恢复正常，ADSP 也
+能成功启动，但声音和震动仍不行。日志给出两个具体原因：
+
+- `lahaina-asoc-snd ... ASoC: failed to init link PRI_MI2S_RX: -517`
+  说明扬声器功放的 codec 没注册。`techpack/audio/asoc/codecs/Kbuild` 只有在
+  `TARGET_PRODUCT` 为 `zijin` 或 `mona` 时才加入 `aw88263s/` 目录；之前
+  没有传这个变量，所以虽然 `CONFIG_SND_SOC_AW88263S=y`，`aw882xx` 驱动
+  根本没被编进来。构建脚本现在导出并以 make 参数传入 `TARGET_PRODUCT=zijin`。
+- `/sys/class/leds/vibrator` 被旧 `LEDS_QPNP_VIBRATOR_LDO` 驱动占用，
+  init 写 `trigger transient` 报 `Invalid argument`。官方 A14 配置明确关闭
+  这个选项，由 `INPUT_AW862XX_HAPTIC` 自己注册 vibrator LED class。构建脚本
+  现在强制生成 `# CONFIG_LEDS_QPNP_VIBRATOR_LDO is not set`，并校验该结果。
+
+手机日志中的 Awinic 驱动已成功探测到 `aw86224_5`，并成功从
+`/vendor/firmware/aw8622x_haptic.bin` 加载 RAM 固件；不是固件缺失。
 
 ## 运行
 

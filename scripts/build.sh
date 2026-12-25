@@ -19,6 +19,7 @@ TARGET_RELEASE="$TARGET_KERNEL_VERSION$TARGET_LOCALVERSION"
 
 export ARCH=arm64
 export SUBARCH=arm64
+export TARGET_PRODUCT=zijin
 export LLVM=1
 export LLVM_IAS=1
 export CC=clang
@@ -60,6 +61,7 @@ MAKE_ARGS=(
   HOSTCXX=/usr/bin/g++
   HOSTLD=/usr/bin/ld
   HOSTAR=/usr/bin/ar
+  TARGET_PRODUCT=zijin
   KERNELVERSION="$TARGET_KERNEL_VERSION"
   LOCALVERSION=
 )
@@ -126,6 +128,12 @@ scripts/config --file "$OUT_DIR/.config" \
   --enable CMDLINE_EXTEND \
   --set-str CMDLINE "ramoops_memreserve=4M"
 
+# Stock A14 leaves the outdated QPNP LDO vibrator off: on Zijin, the
+# AW862XX haptic driver itself owns the vibrator LED class.  Leaving the
+# QPNP LDO driver enabled takes over /sys/class/leds/vibrator and makes the
+# vendor vibrator HAL talk to the wrong device.
+scripts/config --file "$OUT_DIR/.config" --disable LEDS_QPNP_VIBRATOR_LDO
+
 # The first run showed that stock A14 vendor modules cannot be loaded: their
 # vermagic matches, but 475 of msm_drm's 736 symbol CRCs differ (including
 # module_layout). Unlike the Mi 11 reference build, we can avoid those stock
@@ -172,6 +180,7 @@ for required in \
   'CONFIG_IKCONFIG=y' \
   'CONFIG_IKCONFIG_PROC=y' \
   '# CONFIG_LOCALVERSION_AUTO is not set' \
+  '# CONFIG_LEDS_QPNP_VIBRATOR_LDO is not set' \
   'CONFIG_CMDLINE_EXTEND=y'; do
   grep -Fqx "$required" "$OUT_DIR/.config" || die "missing required config: $required"
 done
