@@ -24,6 +24,25 @@
   stock A14 `Image` 和模块里提取的 `__versions` 表比较。
 - 不修改设备，不生成或刷写 boot/vendor_boot。
 
+## 首次构建结果与第二轮的改动
+
+2026-12-25 的第一次成功构建（run 51799720855）得到：
+
+- `make kernelrelease`：`5.4.274-qgki-g07a0d7446d58`，与官方 A14 一致
+- `Module.symvers`：13415 个导出符号
+- 官方 `msm_drm.ko`：736 个版本符号中 261 个 CRC 相同、475 个不同
+- 其它抽查的 stock 模块（触摸、充电、指纹、Wi-Fi、NFC、音频）也有 CRC 不匹配
+
+因此不能依赖 stock 的 `msm_drm.ko` 等模块加载。不过 Blooming 的
+`techpack/display` 由独立 `lahainadisp.conf` 打开，**已经编进 Image 本体**：
+`System.map` 可见 `msm_drm_register`、`sde_kms_init`、`mi_disp_register_client`
+等符号和 display initcall。这个做法与 Mi 11 参考内核把 stock 模块实现编入
+Image.gz 相同。因此本轮已把触摸、指纹、充电、Wi-Fi、蓝牙、红外和闪光灯
+等目标外设也从 `=m` 改为 `=y`，降低对任何 stock `.ko` 的依赖。
+
+`stock-abi-report.txt` 的 `msm_drm` FAIL 仍然是真实的静态事实，但只说明
+“stock 显示模块不能加载”，不再直接等于“这个 Image 不能显示”。
+
 ## 运行
 
 1. 新建一个 GitHub 仓库（private 或 public 均可）。

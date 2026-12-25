@@ -119,6 +119,39 @@ scripts/config --file "$OUT_DIR/.config" \
   --enable CMDLINE_EXTEND \
   --set-str CMDLINE "ramoops_memreserve=4M"
 
+# The first run showed that stock A14 vendor modules cannot be loaded: their
+# vermagic matches, but 475 of msm_drm's 736 symbol CRCs differ (including
+# module_layout). Unlike the Mi 11 reference build, we can avoid those stock
+# modules by compiling Blooming's target drivers into Image.gz itself.
+# These are the device drivers normally loaded as modules on Zijin; building
+# them in also removes any dependence on vendor_boot's msm_drm.ko for display.
+if [ "${BUILD_MONOLITHIC:-1}" = "1" ]; then
+  log "enabling Zijin touch, biometrics, charging, wireless and related drivers in-tree"
+  scripts/config --file "$OUT_DIR/.config" \
+    --enable FINGERPRINT_GOODIX_FOD \
+    --enable TOUCHSCREEN_GOODIX_BRL_9916 \
+    --enable TOUCHSCREEN_SYNAPTICS_TCM_CORE \
+    --enable TOUCHSCREEN_SYNAPTICS_TCM_DEVICE \
+    --enable TOUCHSCREEN_SYNAPTICS_TCM_DIAGNOSTIC \
+    --enable TOUCHSCREEN_SYNAPTICS_TCM_REFLASH \
+    --enable TOUCHSCREEN_SYNAPTICS_TCM_S3908P \
+    --enable TOUCHSCREEN_SYNAPTICS_TCM_SPI \
+    --enable TOUCHSCREEN_SYNAPTICS_TCM_TESTING \
+    --enable TOUCHSCREEN_XIAOMI_TOUCHFEATURE \
+    --enable QTI_BATTERY_CHARGER_ODIN \
+    --enable CNSS2 \
+    --enable CNSS_QMI_SVC \
+    --enable ICNSS2 \
+    --enable QCA_CLD_WLAN \
+    --enable MI_HARDWARE_ID \
+    --enable LEDS_QTI_FLASH \
+    --enable IR_SPI \
+    --enable MSM_BT_POWER \
+    --enable BTFM_SLIM \
+    --enable SLIMBUS \
+    --enable SLIMBUS_MSM_NGD
+fi
+
 log "stage 3/5: olddefconfig"
 make "${MAKE_ARGS[@]}" olddefconfig
 cp -f "$OUT_DIR/.config" "$DIST_DIR/kernel.config"
@@ -137,6 +170,19 @@ for required in \
 done
 grep -Fqx "CONFIG_LOCALVERSION=\"$TARGET_LOCALVERSION\"" "$OUT_DIR/.config" \
   || die "CONFIG_LOCALVERSION was not written as requested"
+if [ "${BUILD_MONOLITHIC:-1}" = "1" ]; then
+  for required in \
+    'CONFIG_FINGERPRINT_GOODIX_FOD=y' \
+    'CONFIG_TOUCHSCREEN_SYNAPTICS_TCM_CORE=y' \
+    'CONFIG_TOUCHSCREEN_SYNAPTICS_TCM_S3908P=y' \
+    'CONFIG_TOUCHSCREEN_GOODIX_BRL_9916=y' \
+    'CONFIG_TOUCHSCREEN_XIAOMI_TOUCHFEATURE=y' \
+    'CONFIG_QTI_BATTERY_CHARGER_ODIN=y' \
+    'CONFIG_QCA_CLD_WLAN=y' \
+    'CONFIG_ICNSS2=y'; do
+    grep -Fqx "$required" "$OUT_DIR/.config" || die "built-in driver was reverted: $required"
+  done
+fi
 
 # olddefconfig updates .config but does not synchronise the generated
 # include/config/auto.conf that scripts/setlocalversion sources.  Without
@@ -177,6 +223,7 @@ python3 "$HERE/check_abi.py" \
   --symvers "$OUT_DIR/Module.symvers" \
   --config "$OUT_DIR/.config" \
   --release "$TARGET_RELEASE" \
+  --system-map "$OUT_DIR/System.map" \
   --out "$DIST_DIR/stock-abi-report.json" \
   | tee "$DIST_DIR/stock-abi-report.txt"
 

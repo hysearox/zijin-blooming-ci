@@ -42,6 +42,7 @@ def main() -> None:
     parser.add_argument("--symvers", required=True, type=Path)
     parser.add_argument("--config", required=True, type=Path)
     parser.add_argument("--release", required=True)
+    parser.add_argument("--system-map", type=Path)
     parser.add_argument("--out", type=Path)
     args = parser.parse_args()
 
@@ -115,6 +116,17 @@ def main() -> None:
                 }
             )
     report["boot_stock_module_verdict"] = boot_verdict
+    if args.system_map:
+        symbol_names = {
+            line.split()[-1]
+            for line in args.system_map.read_text(encoding="utf-8", errors="replace").splitlines()
+            if len(line.split()) >= 3
+        }
+        builtin_probes = ("msm_drm_register", "sde_kms_init", "mi_disp_register_client")
+        report["builtin_display_symbols"] = {
+            probe: any(name.startswith(probe) for name in symbol_names)
+            for probe in builtin_probes
+        }
 
     text = json.dumps(report, indent=2)
     if args.out:
@@ -130,6 +142,8 @@ def main() -> None:
             f"matched={entry['crc_matched']} missing={entry['crc_missing']} mismatched={entry['crc_mismatched']}"
         )
     print("boot msm_drm verdict:", json.dumps(boot_verdict, ensure_ascii=False))
+    if "builtin_display_symbols" in report:
+        print("built-in display symbols:", json.dumps(report["builtin_display_symbols"]))
 
 
 if __name__ == "__main__":
