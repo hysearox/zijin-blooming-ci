@@ -123,6 +123,35 @@ run 51834232406 的 Image 刷入后，USB、电量显示和相机恢复正常，
 `vibrator`。若后续需要恢复 MI2S，应从 Mi 11 5.4.302 分支移植 rx/tx-lines
 解析和双方向 DAI 重构，而不是继续用旧的 `sd_lines` 结构。
 
+## 第九轮：qcacld 的 WCNSS_qcom_cfg.ini 路径
+
+用 run9 的 `wlan.ko` 手动 `insmod` 后模块能加载，但 qcacld 报：
+
+```text
+wlan: Loading driver v2.0.8.34Z +PANIC_ON_BUG
+ueventd: firmware: could not find firmware for wlan/qca_cld/WCNSS_qcom_cfg.ini
+icnss2: Driver probe failed: -1
+```
+
+设备上实际文件布局：
+
+- `/vendor/firmware/wlan/qca_cld/WCNSS_qcom_cfg.ini` 是**指向不存在目标**的旧符号链接
+- qca6750 的有效文件是 `/vendor/firmware/wlan/qca_cld/qca6750/WCNSS_qcom_cfg.ini`
+  → `/vendor/etc/wifi/qca6750/WCNSS_qcom_cfg.ini`
+- `/vendor/firmware/wlan/qca_cld/qca6750/wlan_mac.bin`
+  → `/mnt/vendor/persist/wlan/wlan_mac.bin`
+
+Blooming 默认把 qcacld 模块命名为 `wlan`（`MODNAME=wlan`），所以 `PREFIX`
+为空，仍找旧的 `wlan/qca_cld/WCNSS_qcom_cfg.ini`。官方按 qca6750 的目录前缀
+布局。`patches/0005-qcacld-use-qca6750-config-path.patch` 把 `WLAN_INI_FILE` 和
+`WLAN_MAC_FILE` 改为 `wlan/qca_cld/qca6750/...`。
+
+为了拿新模块，本次 push 自动把 `BUILD_MODULES` 设为 1；`build.sh` 在打包前用
+`llvm-strip --strip-debug` 处理 `.ko`，避免 694MB 的调试版 wlan.ko。
+
+后续还需要解决开机自动加载 wlan（目前 stock vendor init 在 ~32s 尝试加载的
+`qca_cld3_wlan` 仍因 CRC 不匹配失败），手动 insmod 只用于验证路径修复。
+
 ## 运行
 
 1. 新建一个 GitHub 仓库（private 或 public 均可）。

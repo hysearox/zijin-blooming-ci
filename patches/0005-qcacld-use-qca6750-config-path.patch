@@ -1,0 +1,13 @@
+--- a/drivers/staging/qcacld-3.0/core/hdd/inc/wlan_hdd_misc.h
++++ b/drivers/staging/qcacld-3.0/core/hdd/inc/wlan_hdd_misc.h
+@@ -42,8 +42,8 @@
+ #endif
+ 
+ #ifdef MSM_PLATFORM
+-#define WLAN_INI_FILE              "wlan/qca_cld/" PREFIX "WCNSS_qcom_cfg.ini"
+-#define WLAN_MAC_FILE              "wlan/qca_cld/" PREFIX "wlan_mac.bin"
++#define WLAN_INI_FILE              "wlan/qca_cld/qca6750/" PREFIX "WCNSS_qcom_cfg.ini"
++#define WLAN_MAC_FILE              "wlan/qca_cld/qca6750/" PREFIX "wlan_mac.bin"
+ #else
+ #define WLAN_INI_FILE              "wlan/" PREFIX "qcom_cfg.ini"
+ #define WLAN_MAC_FILE              "wlan/" PREFIX "wlan_mac.bin"

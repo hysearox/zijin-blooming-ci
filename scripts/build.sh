@@ -217,6 +217,10 @@ make "${MAKE_ARGS[@]}" -j"$JOBS" Image.gz
 if [ "$BUILD_MODULES" = "1" ]; then
   log "stage 5/5: build modules (-j$JOBS)"
   make "${MAKE_ARGS[@]}" -j"$JOBS" modules
+  if command -v llvm-strip >/dev/null 2>&1; then
+    log "stripping debug sections from $(find "$OUT_DIR" -type f -name '*.ko' | wc -l) modules"
+    find "$OUT_DIR" -type f -name '*.ko' -exec llvm-strip --strip-debug {} +
+  fi
   find "$OUT_DIR" -type f -name '*.ko' -print0 \
     | tar --null -T - -czf "$DIST_DIR/kernel-modules.tar.gz"
 else
