@@ -152,6 +152,24 @@ Blooming 默认把 qcacld 模块命名为 `wlan`（`MODNAME=wlan`），所以 `P
 后续还需要解决开机自动加载 wlan（目前 stock vendor init 在 ~32s 尝试加载的
 `qca_cld3_wlan` 仍因 CRC 不匹配失败），手动 insmod 只用于验证路径修复。
 
+## 第十轮：把 qcacld WLAN 直接编入 Image
+
+新的 stripped `wlan.ko`（14.98MB，482 个 CRC 全部匹配）在设备上手动加载后
+Wi-Fi 工作正常。为了不再依赖模块加载脚本，现在尝试把 `QCA_CLD_WLAN` 改成
+`=y` 直接内建。上次内建（run 51807800065）只差两个链接冲突：
+
+- qcacld 的 `components/ipa/.../wlan_ipa_obj_mgmt_api.c` 定义了全局
+  `ipa_is_ready`，与 `drivers/platform/msm/ipa_fmwk/ipa_fmwk.c` 冲突。
+  `0006` 把 qcacld 内部实现及其调用改名为 `wlan_ipa_is_ready`，并让
+  `qca-wifi-host-cmn` 的两个入口继续调用这个内部实现。
+- `qca-wifi-host-cmn/utils/nlink/src/wlan_nlink_srv.c` 定义了全局
+  `nl80211hdr_put`，与 `net/wireless/nl80211.c` 冲突；改名为
+  `wlan_nl80211hdr_put`（只在 WLAN 内部使用）。
+
+`build.sh` 里 `QCA_CLD_WLAN` 改为 `--enable` 并在 olddefconfig 后检查
+`CONFIG_QCA_CLD_WLAN=y`；本轮再次使用 `build_modules=false`，只要 Image。
+如果内建版 Wi-Fi probe 正常，就不再需要 `zijin_wlan_autoload` Magisk 模块。
+
 ## 运行
 
 1. 新建一个 GitHub 仓库（private 或 public 均可）。

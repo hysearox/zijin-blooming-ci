@@ -157,7 +157,7 @@ if [ "${BUILD_MONOLITHIC:-1}" = "1" ]; then
     --enable CNSS2 \
     --enable CNSS_QMI_SVC \
     --enable ICNSS2 \
-    --module QCA_CLD_WLAN \
+    --enable QCA_CLD_WLAN \
     --enable MI_HARDWARE_ID \
     --enable LEDS_QTI_FLASH \
     --enable IR_SPI \
@@ -194,7 +194,8 @@ if [ "${BUILD_MONOLITHIC:-1}" = "1" ]; then
     'CONFIG_TOUCHSCREEN_GOODIX_BRL_9916=y' \
     'CONFIG_TOUCHSCREEN_XIAOMI_TOUCHFEATURE=y' \
     'CONFIG_QTI_BATTERY_CHARGER_ODIN=y' \
-    'CONFIG_ICNSS2=y'; do
+    'CONFIG_ICNSS2=y' \
+    'CONFIG_QCA_CLD_WLAN=y'; do
     grep -Fqx "$required" "$OUT_DIR/.config" || die "built-in driver was reverted: $required"
   done
 fi
