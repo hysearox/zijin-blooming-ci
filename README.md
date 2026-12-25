@@ -50,6 +50,12 @@ Image.gz 相同。因此本轮已把触摸、指纹、充电、Wi-Fi、蓝牙、
 后续的大批 “LLVM ERROR ... Broken pipe” 是 make 已经失败后的级联噪声。
 构建脚本现在给 Kbuild 传入 `KCFLAGS=-Wno-error`；真正的编译错误仍会失败。
 
+第三次构建（run 51807800065）已编译到最终 `LTO vmlinux.o` 链接阶段，但
+`QCA_CLD_WLAN=y` 与 Blooming 树里已有的 IPA / cfg80211 实现发生重复符号：
+`ipa_is_ready` 和 `nl80211hdr_put`。因此 qcacld Wi-Fi 驱动必须保持 `=m`，
+不能像触摸/充电/指纹一样直接编入 Image。此轮改回 `CONFIG_QCA_CLD_WLAN=m`；
+首次点亮测试先不依赖 Wi-Fi，之后单独编译并打包该模块。
+
 ## 运行
 
 1. 新建一个 GitHub 仓库（private 或 public 均可）。
