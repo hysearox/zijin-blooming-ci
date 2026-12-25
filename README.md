@@ -56,6 +56,35 @@ Image.gz 相同。因此本轮已把触摸、指纹、充电、Wi-Fi、蓝牙、
 不能像触摸/充电/指纹一样直接编入 Image。此轮改回 `CONFIG_QCA_CLD_WLAN=m`；
 首次点亮测试先不依赖 Wi-Fi，之后单独编译并打包该模块。
 
+第四次构建（run 51809782226）已经完成绝大多数对象的 LTO 和 `vmlinux.o`
+modpost，但在最终 `.tmp_vmlinux.kallsyms1` 链接处缺少
+`syna_tcm_bus_init` / `syna_tcm_bus_exit`。原因是 `synaptics_tcm/Kconfig`
+与 `synaptics_s3908p/Kconfig` 重复定义了 `TOUCHSCREEN_SYNAPTICS_TCM_SPI`
+等符号：把 S3908P core 设为内建后，olddefconfig 把 SPI 这个重复符号清成
+未启用，`synaptics_tcm_spi.c` 因而没有参与链接。
+
+`patches/0002-synaptics-s3908p-link-bus-with-core.patch` 在 S3908P 的
+Makefile 中处理这个重复符号边界：当 SPI 符号不可用而 TCM_CORE 已启用时，
+把同一目录的 `synaptics_tcm_spi.o` 一并链接。它不改变与模块方式对应的
+正常路径，也不修改触摸协议代码。
+
+## 第六轮：把音频和相机直接编入 Image
+
+`build_modules=true` 的 run 51826043542 已成功编出 78 个模块，其中包含
+完整的音频模块集合和 `camera.ko`。但 Magisk 的 post-fs-data 约在启动
+30 秒执行，而 vendor init 在约 3.8 秒就尝试加载音频模块，因此通过 Magisk
+模块脚本补加载的时机偏晚，压缩包安装也不顺利。
+
+`patches/0003-build-audio-camera-in-tree.patch` 把：
+
+- `techpack/audio/config/lahainaauto.conf` 的音频组件由 `=m` 改为 `=y`
+- `techpack/camera/config/lahainacamera.conf` 和 `yupikcamera.conf` 的
+  `CONFIG_SPECTRA_CAMERA` 由 `=m` 改为 `=y`
+
+这样下一轮只构建 `Image`（`build_modules=false`），音频与相机驱动会在
+内核启动阶段直接注册，不依赖任何 stock `.ko` 或 Magisk 模块加载脚本。
+WLAN 仍保持 `=m`（它编入 Image 会产生重复符号），电池 K8/USB 仍需另行处理。
+
 ## 运行
 
 1. 新建一个 GitHub 仓库（private 或 public 均可）。
