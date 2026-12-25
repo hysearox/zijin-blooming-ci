@@ -110,7 +110,7 @@ jobs:
         env:
           KERNEL_DIR: ${{ github.workspace }}/kernel
           TOOLCHAIN_DIR: ${{ github.workspace }}/toolchain
-          BUILD_MODULES: ${{ github.event_name == 'push' && '1' || (inputs.build_modules && '1' || '0') }}
+          BUILD_MODULES: ${{ inputs.build_modules && '1' || '0' }}
         run: |
           set -o pipefail
           bash scripts/build.sh 2>&1 | tee build.log
