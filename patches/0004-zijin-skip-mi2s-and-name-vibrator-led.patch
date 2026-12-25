@@ -1,0 +1,35 @@
+--- a/techpack/audio/asoc/lahaina.c
++++ b/techpack/audio/asoc/lahaina.c
+@@ -8157,11 +8157,20 @@
+ 				__func__);
+ 		} else {
+ 			if (mi2s_audio_intf) {
++#ifdef CONFIG_TARGET_PRODUCT_ZIJIN
++				/* Zijin routes speakers over TDM and mics over CDC DMA.
++				 * The legacy MI2S links depend on obsolete DT properties
++				 * that are absent from the official A14 device tree.
++				 */
++				dev_info(dev, "%s: skipping legacy MI2S links on Zijin\n",
++					 __func__);
++#else
+ 				memcpy(msm_lahaina_dai_links + total_links,
+ 					msm_mi2s_be_dai_links,
+ 					sizeof(msm_mi2s_be_dai_links));
+ 				total_links +=
+ 					ARRAY_SIZE(msm_mi2s_be_dai_links);
++#endif
+ 			}
+ 		}
+ #ifndef CONFIG_AUXPCM_DISABLE
+--- a/drivers/input/misc/aw8622x_haptic/aw8622x.c
++++ b/drivers/input/misc/aw8622x_haptic/aw8622x.c
+@@ -3590,7 +3590,8 @@
+ #else
+ 	aw_dev_err(aw8622x->dev, "%s: loaded in leds_cdev framework!\n",
+ 		    __func__);
+-	aw8622x->vib_dev.name = "awinic_vibrator";
++	/* Official A14 vibrator HAL writes to /sys/class/leds/vibrator */
++	aw8622x->vib_dev.name = "vibrator";
+ 	aw8622x->vib_dev.brightness_get = aw8622x_haptic_brightness_get;
+ 	aw8622x->vib_dev.brightness_set = aw8622x_haptic_brightness_set;
+ 

@@ -9,7 +9,7 @@
 
 ## 当前构建做了什么
 
-- 固定使用 `Diva-Room/Miku_kernel_xiaomi_modina` 的 `Blooming` 提交
+- 固定使用 `hysearox/Miku_kernel_xiaomi_modina`（fork）的 `Blooming` 提交
   `8096b7f67029e88ebab416cbd882416090c475bc`。
 - 用 `gki_defconfig -> lahaina_GKI.config (=m 改 =y) -> lahaina_QGKI.config
   -> zijin_QGKI.config` 重新生成目标配置，而不是直接信任树里可能过时的
@@ -103,6 +103,25 @@ run 51834232406 的 Image 刷入后，USB、电量显示和相机恢复正常，
 
 手机日志中的 Awinic 驱动已成功探测到 `aw86224_5`，并成功从
 `/vendor/firmware/aw8622x_haptic.bin` 加载 RAM 固件；不是固件缺失。
+
+## 第八轮：跳过官方 A14 下失效的旧 MI2S 描述，并把触觉 LED 命名为 vibrator
+
+刷入 run 12 后 `/proc/asound/cards` 仍是 `no soundcards`，`dmesg` 显示：
+
+- `aw882xx 2032 detected`（两颗功放均已 probe 成功）
+- `msm-dai-q6-mi2s ... probe failed with error -22`（六个 MI2S 设备全部失败）
+- `ASoC: failed to init link PRI_MI2S_RX: -517` 一直无法恢复
+- `/sys/class/leds` 只有 `awinic_vibrator`，没有官方 HAL 需要的
+  `/sys/class/leds/vibrator`
+
+官方 A14 DTB 将旧属性 `qcom,msm-mi2s-lines` 拆成了
+`qcom,msm-mi2s-rx-lines` 与 `qcom,msm-mi2s-tx-lines`，并且节点名不再带
+`rx/tx`。Zijin 实际的扬声器走 AW882XX TDM、麦克风走 CDC DMA，所以
+`patches/0004-zijin-skip-mi2s-and-name-vibrator-led.patch` 暂时在
+`TARGET_PRODUCT=zijin` 时跳过 legacy MI2S link，避免它拖住整张声卡；
+同时把 Awinic 的 LED class 从 `awinic_vibrator` 改名为官方 HAL 使用的
+`vibrator`。若后续需要恢复 MI2S，应从 Mi 11 5.4.302 分支移植 rx/tx-lines
+解析和双方向 DAI 重构，而不是继续用旧的 `sd_lines` 结构。
 
 ## 运行
 
